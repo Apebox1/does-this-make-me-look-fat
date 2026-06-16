@@ -322,7 +322,9 @@
     //   "WIN"  — victory
     //
     // GOLDEN PATH: q1 → q2 → q3 → ... → q15 → WIN
-    // Correct answers are always the second option (index 1) on the golden path.
+    // On the golden path one answer (the honest one) continues; the other
+    // routes into a doom corridor. Answer order is shuffled at render time, so
+    // the winning option is NOT in a fixed position.
     // The winning secret: brutal, uncomfortable honesty every single time.
     //
     // DOOM CORRIDORS: da_, db_, dc_ prefixes
@@ -334,8 +336,10 @@
     const TREE = {
 
       // ── GOLDEN PATH (q1–q35) ──────────────────────────────────────────────
-      // Rule: answer index 1 always continues the golden path.
-      // Answer index 0 always routes to a doom corridor.
+      // In the data, index 1 is the honest answer that continues the golden
+      // path and index 0 routes to a doom corridor — but renderQuestion()
+      // shuffles each node's answers, so on screen the winning option appears
+      // in a random position. The winning secret is the honesty, not the spot.
       // The winning secret: brutal, uncomfortable honesty. Every. Single. Time.
       // Each question flows directly from the previous honest answer.
       // The conversation begins with a bum, and ends with a confession.
@@ -874,6 +878,17 @@
 
     function el(id) { return document.getElementById(id); }
 
+    // Fisher–Yates in-place shuffle. Used to randomize answer order so the
+    // golden-path answer isn't always in the same position (it used to always
+    // be index 1, which let players win by always picking the second option).
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
     function updateHeart() {
       const h = el("heart");
       if (!h) return;
@@ -893,6 +908,9 @@
       const node = TREE[state.nodeId];
 
       el("question-text").textContent  = node.q;
+
+      // Randomize answer order so position carries no signal.
+      shuffle(node.a);
 
       const answersEl = el("answers");
       answersEl.innerHTML = "";
